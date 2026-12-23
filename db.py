@@ -14,7 +14,12 @@ def load_dotenv(path=".env"):
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+
+            # os.environ.setdefault(key, value)
+            os.environ[key] = value
 
 
 load_dotenv()
