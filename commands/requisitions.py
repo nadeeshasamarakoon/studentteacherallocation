@@ -102,7 +102,7 @@ def update_requisition(args):
             cur.execute(
                 "SELECT * FROM school_requisitions WHERE requisition_id = %s", (args.id,)
             )
-            row = ensure_exists(cur.fetchone(), "Requisition", args.id)
+            row = ensure_exists(cur.fetchone(), "Requisition", "id", args.id)
             level = args.level if args.level is not None else row["level"]
             subject_id = (
                 args.subject_id
@@ -142,6 +142,6 @@ def delete_requisition(args):
                 "SELECT requisition_id FROM school_requisitions WHERE requisition_id = %s",
                 (args.id,),
             )
-            ensure_exists(cur.fetchone(), "Requisition", args.id)
+            ensure_exists(cur.fetchone(), "Requisition", "id", args.id)
             cur.execute("DELETE FROM school_requisitions WHERE requisition_id = %s", (args.id,))
     print("Requisition {} deleted.".format(args.id))

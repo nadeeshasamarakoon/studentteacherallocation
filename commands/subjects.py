@@ -11,7 +11,7 @@ def list_subjects(args):
     if args.search:
         sql += " AND (s.name LIKE %s)"
         term = "%" + args.search + "%"
-        params.extend([term, term, term])
+        params.extend([term])
     sql += " ORDER BY s.subject_id"
     with connection() as conn:
         with conn.cursor() as cur:
@@ -40,7 +40,7 @@ def delete_subject(args):
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT subject_id FROM subjects WHERE subject_id = %s", (args.id))
-            ensure_exists(cur.fetchone(), "Subject", args.id)
+            ensure_exists(cur.fetchone(), "Subject", "id", args.id)
             cur.execute(
                 "SELECT COUNT(*) AS total FROM student_teachers WHERE subject_id = %s",
                 (args.id),

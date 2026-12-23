@@ -54,7 +54,7 @@ def update_school(args):
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT school_id FROM schools WHERE school_id = %s", (args.id,))
-            ensure_exists(cur.fetchone(), "School", args.id)
+            ensure_exists(cur.fetchone(), "School", "id", args.id)
             fields = []
             params = []
             for attribute, column in (
@@ -84,7 +84,7 @@ def delete_school(args):
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT school_id FROM schools WHERE school_id = %s", (args.id,))
-            ensure_exists(cur.fetchone(), "School", args.id)
+            ensure_exists(cur.fetchone(), "School", "id", args.id)
             checks = (
                 ("student_teacher_assignments", "assignment(s)"),
                 ("school_requisitions", "requisition(s)"),

@@ -11,6 +11,13 @@ CREATE TABLE IF NOT EXISTS subjects (
     level ENUM('primary', 'secondary') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS classes (
+    class_code CHAR(6) NOT NULL,
+    primary_subject_id INT NOT NULL,
+    secondary_subject_id INT NULL,
+    PRIMARY KEY (class_code)
+);
+
 CREATE TABLE IF NOT EXISTS lecturers (
     lecturer_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     employee_no VARCHAR(30) NOT NULL UNIQUE,
@@ -56,13 +63,11 @@ CREATE TABLE IF NOT EXISTS student_teachers (
     email VARCHAR(150) NULL,
     phone VARCHAR(30) NULL,
     cohort VARCHAR(20) NULL,
-    subject_id INT UNSIGNED NULL,
-    secondary_specialization VARCHAR(100) NULL,
-    status ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
+    class_code CHAR(6) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_student_subject FOREIGN KEY (subject_id)
-        REFERENCES subjects (subject_id) ON DELETE RESTRICT
+    CONSTRAINT fk_student_class FOREIGN KEY (class_code)
+        REFERENCES classes (class_code) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS student_teacher_assignments (
@@ -124,10 +129,3 @@ INSERT IGNORE INTO blocks (name, sequence_no, duration_days) VALUES
     ('B2', 2, 10),
     ('B3', 3, 10),
     ('B4', 4, 10);
-
-INSERT IGNORE INTO subjects (name, level) VALUES
-    ('Catholism', 'secondary'),
-    ('Mathematics', 'secondary'),
-    ('Science', 'secondary'),
-    ('English', 'secondary'),
-    ('Primary Education', 'primary');

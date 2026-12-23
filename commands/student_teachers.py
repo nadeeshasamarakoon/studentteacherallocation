@@ -4,26 +4,23 @@ from .common import CommandError, ensure_exists, format_rows, require
 
 def list_student_teachers(args):
     sql = (
-        "SELECT st.student_teacher_id, st.registration_no, st.full_name, st.nic, st.email, "
-        "st.phone, st.cohort, st.subject_id, ss.name AS subject, st.secondary_specialization, "
-        "st.status FROM student_teachers st "
-        "LEFT JOIN subjects ss ON ss.subject_id = st.subject_id WHERE 1 = 1"
+        "SELECT t.student_teacher_id, t.registration_no, t.full_name, t.nic, t.email, t.phone, t.cohort, t.class_code, s.name AS subject "
+        "FROM student_teachers t "
+        "LEFT JOIN classes c ON c.class_code = t.class_code "
+        "LEFT JOIN subjects s ON s.subject_id = c.subject_id WHERE 1 = 1"
     )
     params = []
-    if args.subject_id is not None:
-        sql += " AND st.subject_id = %s"
-        params.append(args.subject_id)
+    if args.class_code is not None:
+        sql += " AND t.class_code = %s"
+        params.append(args.class_code)
     if args.cohort:
-        sql += " AND st.cohort = %s"
+        sql += " AND t.cohort = %s"
         params.append(args.cohort)
-    if args.status:
-        sql += " AND st.status = %s"
-        params.append(args.status)
     if args.search:
-        sql += " AND (st.full_name LIKE %s OR st.registration_no LIKE %s OR st.nic LIKE %s)"
+        sql += " AND (t.full_name LIKE %s OR t.registration_no LIKE %s OR t.nic LIKE %s)"
         term = "%" + args.search + "%"
         params.extend([term, term, term])
-    sql += " ORDER BY st.full_name"
+    sql += " ORDER BY t.full_name"
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute(sql, params)
@@ -44,12 +41,20 @@ def _check_unique(cur, column, value, label, exclude_id=None):
         raise CommandError("A student teacher with {} '{}' already exists.".format(label, value))
 
 
-def _check_subject(cur, subject_id):
-    if subject_id is None:
+# def _check_subject(cur, subject_id):
+#     if subject_id is None:
+#         return
+#     cur.execute("SELECT subject_id FROM subjects WHERE subject_id = %s", (subject_id,))
+#     if not cur.fetchone():
+#         raise CommandError("Subject with id {} was not found.".format(subject_id))
+
+
+def _check_class(cur, class_code):
+    if class_code is None:
         return
-    cur.execute("SELECT subject_id FROM subjects WHERE subject_id = %s", (subject_id,))
+    cur.execute("SELECT class_code FROM classes WHERE class_code = %s", (class_code,))
     if not cur.fetchone():
-        raise CommandError("Subject with id {} was not found.".format(subject_id))
+        raise CommandError("Class with code {} was not found.".format(class_code))
 
 
 def add_student_teacher(args):
@@ -59,10 +64,10 @@ def add_student_teacher(args):
         with conn.cursor() as cur:
             _check_unique(cur, "registration_no", registration_no, "registration no")
             _check_unique(cur, "nic", args.nic, "NIC")
-            _check_subject(cur, args.subject_id)
+            _check_class(cur, args.class_code)
             cur.execute(
-                "INSERT INTO student_teachers (registration_no, full_name, nic, email, phone, "
-                "cohort, subject_id, secondary_specialization) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                "INSERT INTO student_teachers (registration_no, full_name, nic, email, phone, cohort, class_code) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
                 (
                     registration_no,
                     name,
@@ -70,8 +75,7 @@ def add_student_teacher(args):
                     args.email,
                     args.phone,
                     args.cohort,
-                    args.subject_id,
-                    args.secondary_specialization,
+                    args.class_code,
                 ),
             )
             student_id = cur.lastrowid
@@ -85,10 +89,10 @@ def update_student_teacher(args):
                 "SELECT student_teacher_id FROM student_teachers WHERE student_teacher_id = %s",
                 (args.id,),
             )
-            ensure_exists(cur.fetchone(), "Student teacher", args.id)
+            ensure_exists(cur.fetchone(), "Student teacher", "id", args.id)
             _check_unique(cur, "registration_no", args.registration_no, "registration no", args.id)
             _check_unique(cur, "nic", args.nic, "NIC", args.id)
-            _check_subject(cur, args.subject_id)
+            _check_class(cur, args.class_code)
             fields = []
             params = []
             for attribute, column in (
@@ -98,9 +102,7 @@ def update_student_teacher(args):
                 ("email", "email"),
                 ("phone", "phone"),
                 ("cohort", "cohort"),
-                ("subject_id", "subject_id"),
-                ("secondary_specialization", "secondary_specialization"),
-                ("status", "status"),
+                ("class_code", "class_code"),
             ):
                 value = getattr(args, attribute)
                 if value is not None:
@@ -125,7 +127,7 @@ def delete_student_teacher(args):
                 "SELECT student_teacher_id FROM student_teachers WHERE student_teacher_id = %s",
                 (args.id,),
             )
-            ensure_exists(cur.fetchone(), "Student teacher", args.id)
+            ensure_exists(cur.fetchone(), "Student teacher", "id", args.id)
             cur.execute(
                 "SELECT COUNT(*) AS total FROM student_teacher_assignments "
                 "WHERE student_teacher_id = %s",

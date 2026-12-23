@@ -73,7 +73,7 @@ def update_lecturer(args):
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT * FROM lecturers WHERE lecturer_id = %s", (args.id,))
-            ensure_exists(cur.fetchone(), "Lecturer", args.id)
+            ensure_exists(cur.fetchone(), "Lecturer", "id", args.id)
             if args.employee_no is not None:
                 cur.execute(
                     "SELECT lecturer_id FROM lecturers WHERE employee_no = %s AND lecturer_id <> %s",
@@ -117,7 +117,7 @@ def delete_lecturer(args):
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT lecturer_id FROM lecturers WHERE lecturer_id = %s", (args.id,))
-            ensure_exists(cur.fetchone(), "Lecturer", args.id)
+            ensure_exists(cur.fetchone(), "Lecturer", "id", args.id)
             cur.execute(
                 "SELECT COUNT(*) AS total FROM student_teacher_assignments WHERE lecturer_id = %s",
                 (args.id,),

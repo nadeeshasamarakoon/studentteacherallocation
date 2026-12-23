@@ -66,8 +66,9 @@ studentteacherallocation/
 `-- commands/
     |-- __init__.py
     |-- common.py             # Shared formatting and error helpers
-    |-- lecturers.py
     |-- subjects.py
+    |-- classes.py
+    |-- lecturers.py
     |-- schools.py
     |-- student_teachers.py
     |-- assignments.py
@@ -384,6 +385,50 @@ Flags: `--id` (required).
 
 ---
 
+### Classes
+
+#### `list-classes`
+
+Lists classes.
+
+```bash
+python app.py list-classes
+python app.py list-classes --search Art
+```
+
+Flags: `--search`.
+
+#### `add-class`
+
+Adds a class.
+
+```bash
+python app.py add-class \
+  --code "CLS001" \
+  --primary-subject Art \
+  --secondary-subject Sinhala
+```
+
+Flags:
+
+| Flag | Required | Notes |
+|------|----------|-------|
+| `--code` | yes | unique |
+| `--primary-subject` | yes | |
+| `--secondary-subject` | no | |
+
+#### `delete-class`
+
+Deletes a class. Refused if any student_teacher still references the class.
+
+```bash
+python app.py delete-class --code CLS001
+```
+
+Flags: `--code` (required).
+
+---
+
 ### Schools
 
 #### `list-schools`
@@ -627,7 +672,18 @@ python app.py init-db
 # 2. Inspect reference data
 python app.py list-blocks
 
-# 3. Create a lecturer (IDs are assigned automatically starting at 1)
+# 3. Create a subject
+python app.py add-subject \
+  --name Sinhala \
+  --level secondary
+
+# 4. Create a class
+python app.py add-class \
+  --code CLS001 \
+  --primary-subject Art
+  --secondary-subject Sinhala
+
+# 5. Create a lecturer
 python app.py add-lecturer \
   --employee-no E100 \
   --name "Dr. Alice Silva" \
@@ -637,7 +693,7 @@ python app.py add-lecturer \
   --preferred-city Colombo \
   --preferred-city Gampaha
 
-# 4. Create a school
+# 6. Create a school
 python app.py add-school \
   --name "Ananda College" \
   --address "Colombo 10" \
@@ -647,7 +703,7 @@ python app.py add-school \
   --contact-phone 0112345678 \
   --contact-email ananda@school.edu
 
-# 5. Create a student teacher
+# 7. Create a student teacher
 python app.py add-student-teacher \
   --registration-no FGS/MIT/2026/061 \
   --name "J K I Nimanthi" \
@@ -655,7 +711,7 @@ python app.py add-student-teacher \
   --cohort 2026 \
   --subject-id 1
 
-# 6. Record a school requisition
+# 8. Record a school requisition
 python app.py add-requisition \
   --school-id 1 \
   --block-id 1 \
@@ -664,7 +720,7 @@ python app.py add-requisition \
   --required-count 5 \
   --academic-year 2026
 
-# 7. Assign the student teacher
+# 9. Assign the student teacher
 python app.py add-assignment \
   --student-teacher-id 1 \
   --lecturer-id 1 \
@@ -672,7 +728,9 @@ python app.py add-assignment \
   --block-id 1 \
   --academic-year 2026
 
-# 8. Read everything back
+# 10. Read everything back
+python app.py list-subjects
+python app.py list-classes
 python app.py list-lecturers
 python app.py list-schools
 python app.py list-student-teachers
@@ -687,11 +745,13 @@ python app.py update-requisition --id 1 --required-count 6
 python app.py update-assignment --id 1 --status completed
 
 # 10. Delete in dependency order
-python app.py delete-assignment --id 1
-python app.py delete-requisition --id 1
+python app.py delete-subject --id 1
+python app.py delete-class --code CLS001
+python app.py delete-lecturer --id 1
 python app.py delete-student-teacher --id 1
 python app.py delete-school --id 1
-python app.py delete-lecturer --id 1
+python app.py delete-assignment --id 1
+python app.py delete-requisition --id 1
 ```
 
 If you only want to reset everything, drop the database and re-run `init-db`:

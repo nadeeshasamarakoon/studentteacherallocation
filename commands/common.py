@@ -19,9 +19,9 @@ def format_rows(rows):
     return "\n".join(lines)
 
 
-def ensure_exists(row, entity, identifier):
+def ensure_exists(row, entity, field, identifier):
     if not row:
-        raise CommandError("{} with id {} was not found.".format(entity, identifier))
+        raise CommandError("{} with {} {} was not found.".format(entity, field, identifier))
     return row
 
 

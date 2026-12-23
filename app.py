@@ -4,7 +4,7 @@ import sys
 import pymysql
 
 from db import init_db
-from commands import assignments, lecturers, subjects, lookups, requisitions, schools, student_teachers
+from commands import assignments, lecturers, subjects, classes, lookups, requisitions, schools, student_teachers
 from commands.common import CommandError
 
 STATUS_CHOICES = ("active", "inactive")
@@ -29,6 +29,7 @@ def build_parser():
 
     _lecturer_commands(sub)
     _subject_commands(sub)
+    _class_commands(sub)
     _school_commands(sub)
     _student_teacher_commands(sub)
     _assignment_commands(sub)
@@ -83,6 +84,20 @@ def _subject_commands(sub):
     p.add_argument("--id", type=int, required=True)
     p.set_defaults(func=subjects.delete_subject)
 
+def _class_commands(sub):
+    p = sub.add_parser("list-classes", help="List classes")
+    p.add_argument("--search")
+    p.set_defaults(func=classes.list_classes)
+
+    p = sub.add_parser("add-class", help="Add a class")
+    p.add_argument("--code", required=True)
+    p.add_argument("--primary-subject", required=True)
+    p.add_argument("--secondary-subject")
+    p.set_defaults(func=classes.add_class)
+
+    p = sub.add_parser("delete-class", help="Delete a class")
+    p.add_argument("--code", required=True)
+    p.set_defaults(func=classes.delete_class)
 
 def _school_commands(sub):
     p = sub.add_parser("list-schools", help="List schools")
@@ -121,9 +136,8 @@ def _school_commands(sub):
 
 def _student_teacher_commands(sub):
     p = sub.add_parser("list-student-teachers", help="List student teachers")
-    p.add_argument("--subject-id", type=int)
+    p.add_argument("--class-code")
     p.add_argument("--cohort")
-    p.add_argument("--status", choices=STATUS_CHOICES)
     p.add_argument("--search")
     p.set_defaults(func=student_teachers.list_student_teachers)
 
@@ -148,7 +162,6 @@ def _student_teacher_commands(sub):
     p.add_argument("--cohort")
     p.add_argument("--subject-id", type=int)
     p.add_argument("--secondary-specialization")
-    p.add_argument("--status", choices=STATUS_CHOICES)
     p.set_defaults(func=student_teachers.update_student_teacher)
 
     p = sub.add_parser("delete-student-teacher", help="Delete a student teacher")

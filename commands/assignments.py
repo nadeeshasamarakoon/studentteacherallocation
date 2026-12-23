@@ -137,7 +137,7 @@ def update_assignment(args):
             cur.execute(
                 "SELECT * FROM student_teacher_assignments WHERE assignment_id = %s", (args.id,)
             )
-            row = ensure_exists(cur.fetchone(), "Assignment", args.id)
+            row = ensure_exists(cur.fetchone(), "Assignment", "id", args.id)
             lecturer_id = args.lecturer_id if args.lecturer_id is not None else row["lecturer_id"]
             school_id = args.school_id if args.school_id is not None else row["school_id"]
             block_id = args.block_id if args.block_id is not None else row["block_id"]
@@ -167,7 +167,7 @@ def delete_assignment(args):
                 "SELECT assignment_id FROM student_teacher_assignments WHERE assignment_id = %s",
                 (args.id,),
             )
-            ensure_exists(cur.fetchone(), "Assignment", args.id)
+            ensure_exists(cur.fetchone(), "Assignment", "id", args.id)
             cur.execute(
                 "SELECT COUNT(*) AS total FROM observations WHERE assignment_id = %s", (args.id,)
             )
