@@ -11,13 +11,3 @@ def list_blocks(args):
             )
             rows = cur.fetchall()
     print(format_rows(rows))
-
-
-def list_streams(args):
-    with connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT stream_id, name, level FROM subject_streams ORDER BY level, name"
-            )
-            rows = cur.fetchall()
-    print(format_rows(rows))

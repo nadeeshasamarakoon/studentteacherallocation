@@ -40,7 +40,7 @@ as simple SQL constraints):
 - Deletes are hard deletes with foreign-key guards; a record that is still
   referenced is refused with a clear error.
 - A school requisition is unique per
-  `(school, block, level, subject stream, academic year)`.
+  `(school, block, level, subject, academic year)`.
 
 ---
 
@@ -176,7 +176,6 @@ chose during the database installation.
 ```bash
 python app.py init-db
 python app.py list-blocks
-python app.py list-streams
 ```
 
 ---
@@ -221,19 +220,19 @@ Notes:
 | Table | Purpose | Key constraints |
 |-------|---------|-----------------|
 | `blocks` | Block-teaching sessions B1-B4 | unique `name`, unique `sequence_no` |
-| `subject_streams` | Primary/secondary subject streams | unique `name`, `level` enum |
+| `subjects` | Primary/secondary subjects | unique `name`, `level` enum |
 | `lecturers` | College lecturers | unique `employee_no`, unique `email` |
 | `lecturer_preferred_cities` | Up to 4 preferred cities/zones per lecturer | unique `(lecturer_id, city_or_zone)`, cascades on lecturer delete |
 | `schools` | Partnership schools | `status` enum |
 | `student_teachers` | Intern student teachers | unique `registration_no`, unique `nic` |
 | `student_teacher_assignments` | Student teacher placed with a lecturer at a school for a block | unique `(student_teacher_id, block_id, academic_year)` |
-| `school_requisitions` | School vacancies by level/stream/block | unique `(school_id, block_id, level, stream_id, academic_year)` |
+| `school_requisitions` | School vacancies by level/subject/block | unique `(school_id, block_id, level, subject_id, academic_year)` |
 | `observations` | Lesson-observation marks (reserved for a future phase) | cascades on assignment delete |
 
 Seeded reference data:
 
 - **Blocks:** `B1` (1), `B2` (2), `B3` (3), `B4` (4), each 10 days.
-- **Subject streams:**
+- **Subjects:**
   - `1` Information and Communication Technology (secondary)
   - `2` Mathematics (secondary)
   - `3` Science (secondary)
@@ -270,15 +269,6 @@ Lists the four block-teaching sessions with their sequence and duration.
 
 ```bash
 python app.py list-blocks
-```
-
-#### `list-streams`
-
-Lists subject streams. Use these IDs for `--stream-id` and
-`--subject-stream-id`.
-
-```bash
-python app.py list-streams
 ```
 
 ---
@@ -408,12 +398,12 @@ Flags: `--id` (required).
 
 ```bash
 python app.py list-student-teachers
-python app.py list-student-teachers --stream-id 1
+python app.py list-student-teachers --subject-id 1
 python app.py list-student-teachers --cohort 2026 --status active
 python app.py list-student-teachers --search Nimanthi
 ```
 
-Flags: `--stream-id`, `--cohort`, `--status {active,inactive}`, `--search`.
+Flags: `--subject-id`, `--cohort`, `--status {active,inactive}`, `--search`.
 
 #### `add-student-teacher`
 
@@ -425,7 +415,7 @@ python app.py add-student-teacher \
   --email nimanthi@example.com \
   --phone 0771234567 \
   --cohort 2026 \
-  --stream-id 1 \
+  --subject-id 1 \
   --secondary-specialization "Web Development"
 ```
 
@@ -439,18 +429,18 @@ Flags:
 | `--email` | no | |
 | `--phone` | no | |
 | `--cohort` | no | |
-| `--stream-id` | no | must exist in `subject_streams` |
+| `--subject-id` | no | must exist in `subjects` |
 | `--secondary-specialization` | no | |
 
 #### `update-student-teacher`
 
 ```bash
 python app.py update-student-teacher --id 1 --email student@example.com
-python app.py update-student-teacher --id 1 --stream-id 2 --status inactive
+python app.py update-student-teacher --id 1 --subject-id 2 --status inactive
 ```
 
 Flags: `--id` (required), `--registration-no`, `--name`, `--nic`, `--email`,
-`--phone`, `--cohort`, `--stream-id`, `--secondary-specialization`,
+`--phone`, `--cohort`, `--subject-id`, `--secondary-specialization`,
 `--status {active,inactive}`.
 
 #### `delete-student-teacher`
@@ -531,7 +521,7 @@ Flags: `--id` (required).
 
 ### School requisitions
 
-A requisition records a school's vacancy demand for a level, subject stream,
+A requisition records a school's vacancy demand for a level, subject,
 block, and academic year.
 
 #### `list-requisitions`
@@ -539,12 +529,12 @@ block, and academic year.
 ```bash
 python app.py list-requisitions
 python app.py list-requisitions --school-id 1 --block-id 1
-python app.py list-requisitions --level secondary --stream-id 1
+python app.py list-requisitions --level secondary --subject-id 1
 python app.py list-requisitions --academic-year 2026 --status open
 ```
 
 Flags: `--school-id`, `--block-id`, `--level {primary,secondary}`,
-`--stream-id`, `--academic-year`, `--status {open,filled,closed}`.
+`--subject-id`, `--academic-year`, `--status {open,filled,closed}`.
 
 #### `add-requisition`
 
@@ -553,12 +543,12 @@ python app.py add-requisition \
   --school-id 1 \
   --block-id 1 \
   --level secondary \
-  --subject-stream-id 1 \
+  --subject-id 1 \
   --required-count 5 \
   --academic-year 2026
 ```
 
-Flags: `--school-id`, `--block-id`, `--level`, `--subject-stream-id`,
+Flags: `--school-id`, `--block-id`, `--level`, `--subject-id`,
 `--required-count`, `--academic-year` are all required.
 
 #### `update-requisition`
@@ -569,7 +559,7 @@ python app.py update-requisition --id 1 --status filled
 ```
 
 Flags: `--id` (required), `--level {primary,secondary}`,
-`--subject-stream-id`, `--required-count`,
+`--subject-id`, `--required-count`,
 `--status {open,filled,closed}`.
 
 #### `delete-requisition`
@@ -593,7 +583,6 @@ python app.py init-db
 
 # 2. Inspect reference data
 python app.py list-blocks
-python app.py list-streams
 
 # 3. Create a lecturer (IDs are assigned automatically starting at 1)
 python app.py add-lecturer \
@@ -621,7 +610,7 @@ python app.py add-student-teacher \
   --name "J K I Nimanthi" \
   --nic 200012345678 \
   --cohort 2026 \
-  --stream-id 1
+  --subject-id 1
 
 # 6. Record a school requisition
 python app.py add-requisition \

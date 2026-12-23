@@ -4,7 +4,7 @@ import sys
 import pymysql
 
 from db import init_db
-from commands import assignments, lecturers, lookups, requisitions, schools, student_teachers
+from commands import assignments, lecturers, subjects, lookups, requisitions, schools, student_teachers
 from commands.common import CommandError
 
 STATUS_CHOICES = ("active", "inactive")
@@ -26,11 +26,9 @@ def build_parser():
     sub.add_parser("list-blocks", help="List block-teaching sessions").set_defaults(
         func=lookups.list_blocks
     )
-    sub.add_parser("list-streams", help="List subject streams").set_defaults(
-        func=lookups.list_streams
-    )
 
     _lecturer_commands(sub)
+    _subject_commands(sub)
     _school_commands(sub)
     _student_teacher_commands(sub)
     _assignment_commands(sub)
@@ -71,6 +69,20 @@ def _lecturer_commands(sub):
     p.add_argument("--id", type=int, required=True)
     p.set_defaults(func=lecturers.delete_lecturer)
 
+def _subject_commands(sub):
+    p = sub.add_parser("list-subjects", help="List subjects")
+    p.add_argument("--search")
+    p.set_defaults(func=subjects.list_subjects)
+
+    p = sub.add_parser("add-subject", help="Add a subject")
+    p.add_argument("--name", required=True)
+    p.add_argument("--level", required=True)
+    p.set_defaults(func=subjects.add_subject)
+
+    p = sub.add_parser("delete-subject", help="Delete a subject")
+    p.add_argument("--id", type=int, required=True)
+    p.set_defaults(func=subjects.delete_subject)
+
 
 def _school_commands(sub):
     p = sub.add_parser("list-schools", help="List schools")
@@ -109,7 +121,7 @@ def _school_commands(sub):
 
 def _student_teacher_commands(sub):
     p = sub.add_parser("list-student-teachers", help="List student teachers")
-    p.add_argument("--stream-id", type=int)
+    p.add_argument("--subject-id", type=int)
     p.add_argument("--cohort")
     p.add_argument("--status", choices=STATUS_CHOICES)
     p.add_argument("--search")
@@ -122,7 +134,7 @@ def _student_teacher_commands(sub):
     p.add_argument("--email")
     p.add_argument("--phone")
     p.add_argument("--cohort")
-    p.add_argument("--stream-id", type=int)
+    p.add_argument("--subject-id", type=int)
     p.add_argument("--secondary-specialization")
     p.set_defaults(func=student_teachers.add_student_teacher)
 
@@ -134,7 +146,7 @@ def _student_teacher_commands(sub):
     p.add_argument("--email")
     p.add_argument("--phone")
     p.add_argument("--cohort")
-    p.add_argument("--stream-id", type=int)
+    p.add_argument("--subject-id", type=int)
     p.add_argument("--secondary-specialization")
     p.add_argument("--status", choices=STATUS_CHOICES)
     p.set_defaults(func=student_teachers.update_student_teacher)
@@ -179,7 +191,7 @@ def _requisition_commands(sub):
     p.add_argument("--school-id", type=int)
     p.add_argument("--block-id", type=int)
     p.add_argument("--level", choices=LEVEL_CHOICES)
-    p.add_argument("--stream-id", type=int)
+    p.add_argument("--subject-id", type=int)
     p.add_argument("--academic-year")
     p.add_argument("--status", choices=REQUISITION_STATUS_CHOICES)
     p.set_defaults(func=requisitions.list_requisitions)
@@ -188,7 +200,7 @@ def _requisition_commands(sub):
     p.add_argument("--school-id", type=int, required=True)
     p.add_argument("--block-id", type=int, required=True)
     p.add_argument("--level", required=True, choices=LEVEL_CHOICES)
-    p.add_argument("--subject-stream-id", type=int, required=True)
+    p.add_argument("--subject-id", type=int, required=True)
     p.add_argument("--required-count", type=int, required=True)
     p.add_argument("--academic-year", required=True)
     p.set_defaults(func=requisitions.add_requisition)
@@ -196,7 +208,7 @@ def _requisition_commands(sub):
     p = sub.add_parser("update-requisition", help="Update a school requisition")
     p.add_argument("--id", type=int, required=True)
     p.add_argument("--level", choices=LEVEL_CHOICES)
-    p.add_argument("--subject-stream-id", type=int)
+    p.add_argument("--subject-id", type=int)
     p.add_argument("--required-count", type=int)
     p.add_argument("--status", choices=REQUISITION_STATUS_CHOICES)
     p.set_defaults(func=requisitions.update_requisition)

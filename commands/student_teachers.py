@@ -5,14 +5,14 @@ from .common import CommandError, ensure_exists, format_rows, require
 def list_student_teachers(args):
     sql = (
         "SELECT st.student_teacher_id, st.registration_no, st.full_name, st.nic, st.email, "
-        "st.phone, st.cohort, st.stream_id, ss.name AS stream, st.secondary_specialization, "
+        "st.phone, st.cohort, st.subject_id, ss.name AS subject, st.secondary_specialization, "
         "st.status FROM student_teachers st "
-        "LEFT JOIN subject_streams ss ON ss.stream_id = st.stream_id WHERE 1 = 1"
+        "LEFT JOIN subjects ss ON ss.subject_id = st.subject_id WHERE 1 = 1"
     )
     params = []
-    if args.stream_id is not None:
-        sql += " AND st.stream_id = %s"
-        params.append(args.stream_id)
+    if args.subject_id is not None:
+        sql += " AND st.subject_id = %s"
+        params.append(args.subject_id)
     if args.cohort:
         sql += " AND st.cohort = %s"
         params.append(args.cohort)
@@ -44,12 +44,12 @@ def _check_unique(cur, column, value, label, exclude_id=None):
         raise CommandError("A student teacher with {} '{}' already exists.".format(label, value))
 
 
-def _check_stream(cur, stream_id):
-    if stream_id is None:
+def _check_subject(cur, subject_id):
+    if subject_id is None:
         return
-    cur.execute("SELECT stream_id FROM subject_streams WHERE stream_id = %s", (stream_id,))
+    cur.execute("SELECT subject_id FROM subjects WHERE subject_id = %s", (subject_id,))
     if not cur.fetchone():
-        raise CommandError("Subject stream with id {} was not found.".format(stream_id))
+        raise CommandError("Subject with id {} was not found.".format(subject_id))
 
 
 def add_student_teacher(args):
@@ -59,10 +59,10 @@ def add_student_teacher(args):
         with conn.cursor() as cur:
             _check_unique(cur, "registration_no", registration_no, "registration no")
             _check_unique(cur, "nic", args.nic, "NIC")
-            _check_stream(cur, args.stream_id)
+            _check_subject(cur, args.subject_id)
             cur.execute(
                 "INSERT INTO student_teachers (registration_no, full_name, nic, email, phone, "
-                "cohort, stream_id, secondary_specialization) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                "cohort, subject_id, secondary_specialization) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     registration_no,
                     name,
@@ -70,7 +70,7 @@ def add_student_teacher(args):
                     args.email,
                     args.phone,
                     args.cohort,
-                    args.stream_id,
+                    args.subject_id,
                     args.secondary_specialization,
                 ),
             )
@@ -88,7 +88,7 @@ def update_student_teacher(args):
             ensure_exists(cur.fetchone(), "Student teacher", args.id)
             _check_unique(cur, "registration_no", args.registration_no, "registration no", args.id)
             _check_unique(cur, "nic", args.nic, "NIC", args.id)
-            _check_stream(cur, args.stream_id)
+            _check_subject(cur, args.subject_id)
             fields = []
             params = []
             for attribute, column in (
@@ -98,7 +98,7 @@ def update_student_teacher(args):
                 ("email", "email"),
                 ("phone", "phone"),
                 ("cohort", "cohort"),
-                ("stream_id", "stream_id"),
+                ("subject_id", "subject_id"),
                 ("secondary_specialization", "secondary_specialization"),
                 ("status", "status"),
             ):

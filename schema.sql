@@ -5,8 +5,8 @@ CREATE TABLE IF NOT EXISTS blocks (
     duration_days SMALLINT UNSIGNED NOT NULL DEFAULT 10
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS subject_streams (
-    stream_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS subjects (
+    subject_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(80) NOT NULL UNIQUE,
     level ENUM('primary', 'secondary') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -56,13 +56,13 @@ CREATE TABLE IF NOT EXISTS student_teachers (
     email VARCHAR(150) NULL,
     phone VARCHAR(30) NULL,
     cohort VARCHAR(20) NULL,
-    stream_id INT UNSIGNED NULL,
+    subject_id INT UNSIGNED NULL,
     secondary_specialization VARCHAR(100) NULL,
     status ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_student_stream FOREIGN KEY (stream_id)
-        REFERENCES subject_streams (stream_id) ON DELETE RESTRICT
+    CONSTRAINT fk_student_subject FOREIGN KEY (subject_id)
+        REFERENCES subjects (subject_id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS student_teacher_assignments (
@@ -92,19 +92,19 @@ CREATE TABLE IF NOT EXISTS school_requisitions (
     school_id INT UNSIGNED NOT NULL,
     block_id INT UNSIGNED NOT NULL,
     level ENUM('primary', 'secondary') NOT NULL,
-    stream_id INT UNSIGNED NOT NULL,
+    subject_id INT UNSIGNED NOT NULL,
     required_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     academic_year VARCHAR(9) NOT NULL,
     status ENUM('open', 'filled', 'closed') NOT NULL DEFAULT 'open',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_requisition (school_id, block_id, level, stream_id, academic_year),
+    UNIQUE KEY uq_requisition (school_id, block_id, level, subject_id, academic_year),
     CONSTRAINT fk_req_school FOREIGN KEY (school_id)
         REFERENCES schools (school_id) ON DELETE RESTRICT,
     CONSTRAINT fk_req_block FOREIGN KEY (block_id)
         REFERENCES blocks (block_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_req_stream FOREIGN KEY (stream_id)
-        REFERENCES subject_streams (stream_id) ON DELETE RESTRICT
+    CONSTRAINT fk_req_subject FOREIGN KEY (subject_id)
+        REFERENCES subjects (subject_id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS observations (
@@ -125,8 +125,8 @@ INSERT IGNORE INTO blocks (name, sequence_no, duration_days) VALUES
     ('B3', 3, 10),
     ('B4', 4, 10);
 
-INSERT IGNORE INTO subject_streams (name, level) VALUES
-    ('Information and Communication Technology', 'secondary'),
+INSERT IGNORE INTO subjects (name, level) VALUES
+    ('Catholism', 'secondary'),
     ('Mathematics', 'secondary'),
     ('Science', 'secondary'),
     ('English', 'secondary'),
