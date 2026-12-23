@@ -67,6 +67,7 @@ studentteacherallocation/
     |-- __init__.py
     |-- common.py             # Shared formatting and error helpers
     |-- lecturers.py
+    |-- subjects.py
     |-- schools.py
     |-- student_teachers.py
     |-- assignments.py
@@ -233,7 +234,7 @@ Seeded reference data:
 
 - **Blocks:** `B1` (1), `B2` (2), `B3` (3), `B4` (4), each 10 days.
 - **Subjects:**
-  - `1` Information and Communication Technology (secondary)
+  - `1` Catholism (secondary)
   - `2` Mathematics (secondary)
   - `3` Science (secondary)
   - `4` English (secondary)
@@ -335,6 +336,48 @@ Deletes a lecturer. Refused if any assignment still references the lecturer.
 
 ```bash
 python app.py delete-lecturer --id 1
+```
+
+Flags: `--id` (required).
+
+---
+
+### Subjects
+
+#### `list-subjects`
+
+Lists subjects.
+
+```bash
+python app.py list-subjects
+python app.py list-subjects --search Maths
+```
+
+Flags: `--search`.
+
+#### `add-subject`
+
+Adds a subject.
+
+```bash
+python app.py add-subject \
+  --name "Catholism" \
+  --level Secondary
+```
+
+Flags:
+
+| Flag | Required | Notes |
+|------|----------|-------|
+| `--name` | yes | unique |
+| `--level` | yes | |
+
+#### `delete-subject`
+
+Deletes a subject. Refused if any student_teacher still references the subject.
+
+```bash
+python app.py delete-subject --id 1
 ```
 
 Flags: `--id` (required).
@@ -617,7 +660,7 @@ python app.py add-requisition \
   --school-id 1 \
   --block-id 1 \
   --level secondary \
-  --subject-stream-id 1 \
+  --subject-id 1 \
   --required-count 5 \
   --academic-year 2026
 
