@@ -201,14 +201,16 @@ def _requisition_commands(sub):
     p.add_argument("--school")
     p.add_argument("--subject")
     p.add_argument("--academic-year")
+    p.add_argument("--block")
     p.set_defaults(func=requisitions.list_requisitions)
 
     p = sub.add_parser("add-requisition", help="Add a school requisition")
-    p.add_argument("--requisition-code", required=True)
+    p.add_argument("--code", required=True)
     p.add_argument("--school-id", type=int, required=True)
     p.add_argument("--subject-id", type=int, required=True)
     p.add_argument("--required-count", type=int, required=True)
     p.add_argument("--academic-year", required=True)
+    p.add_argument("--block", required=True)
     p.set_defaults(func=requisitions.add_requisition)
 
     p = sub.add_parser("update-requisition", help="Update a school requisition")

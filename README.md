@@ -177,7 +177,6 @@ chose during the database installation.
 
 ```bash
 python app.py init-db
-python app.py list-blocks
 ```
 
 ---
@@ -217,29 +216,18 @@ Notes:
 
 ## Database schema
 
-`init-db` creates the following tables and seeds the reference data.
+`init-db` creates the following tables.
 
 | Table | Purpose | Key constraints |
 |-------|---------|-----------------|
-| `blocks` | Block-teaching sessions B1-B4 | unique `name`, unique `sequence_no` |
 | `subjects` | Primary/secondary subjects | unique `name`, `level` enum |
 | `lecturers` | College lecturers | unique `employee_no`, unique `email` |
 | `lecturer_preferred_cities` | Up to 4 preferred cities/zones per lecturer | unique `(lecturer_id, city_or_zone)`, cascades on lecturer delete |
 | `schools` | Partnership schools | `status` enum |
 | `student_teachers` | Intern student teachers | unique `registration_no`, unique `nic` |
 | `student_teacher_assignments` | Student teacher placed with a lecturer at a school for a block | unique `(student_teacher_id, block_id, academic_year)` |
-| `school_requisitions` | School vacancies by level/subject/block | unique `(school_id, subject_id, academic_year)` |
+| `school_requisitions` | School vacancies by subject/academic year/block | unique `(school_id, subject_id, academic_year, block)` |
 | `observations` | Lesson-observation marks (reserved for a future phase) | cascades on assignment delete |
-
-Seeded reference data:
-
-- **Blocks:** `B1` (1), `B2` (2), `B3` (3), `B4` (4), each 10 days.
-- **Subjects:**
-  - `1` Catholism (secondary)
-  - `2` Mathematics (secondary)
-  - `3` Science (secondary)
-  - `4` English (secondary)
-  - `5` Primary Education (primary)
 
 ---
 
@@ -258,19 +246,11 @@ python app.py add-assignment --help
 
 #### `init-db`
 
-Creates the database, tables, and seed data. It is idempotent and safe to run
+Creates the database, tables. It is idempotent and safe to run
 again; existing data is preserved.
 
 ```bash
 python app.py init-db
-```
-
-#### `list-blocks`
-
-Lists the four block-teaching sessions with their sequence and duration.
-
-```bash
-python app.py list-blocks
 ```
 
 ---
@@ -584,7 +564,7 @@ On insert the program validates:
 
 #### `update-assignment`
 
-Updates the lecturer, school, block, or status. Rules are re-validated when the
+Updates the lecturer, school, block. Rules are re-validated when the
 lecturer, school, or block changes.
 
 ```bash
@@ -616,26 +596,29 @@ block, and academic year.
 
 ```bash
 python app.py list-requisitions
+python app.py list-requisitions --code REQ001
 python app.py list-requisitions --school-id 1
 python app.py list-requisitions --subject-id 1
 python app.py list-requisitions --academic-year 2026
-python app.py list-requisitions --school-id 1 --subject-id 1 --academic-year 2026
+python app.py list-requisitions --block first
+python app.py list-requisitions --school-id 1 --subject-id 1 --academic-year 2026 --block first
 ```
 
-Flags: `--school-id`, `--subject-id`, `--academic-year`.
+Flags: `--school-id`, `--subject-id`, `--academic-year`, `--block`.
 
 #### `add-requisition`
 
 ```bash
 python app.py add-requisition \
-  --requisition-code REQ001 \
+  --code REQ001 \
   --school-id 1 \
   --subject-id 1 \
   --required-count 5 \
-  --academic-year 2026
+  --academic-year 2026 \
+  --block first
 ```
 
-Flags: `--requisition-code`, `--school-id`, `--subject-id`, `--required-count`, `--academic-year` are all required.
+Flags: `--code`, `--school-id`, `--subject-id`, `--required-count`, `--academic-year`, `--block` are all required.
 
 #### `update-requisition`
 
@@ -708,11 +691,12 @@ python app.py add-student-teacher \
 
 # 8. Record a school requisition
 python app.py add-requisition \
-  --requisition-code REQ001 \
+  --code REQ001 \
   --school-id 1 \
   --subject-id 1 \
   --required-count 5 \
-  --academic-year 2026
+  --academic-year 2026 \
+  --block first
 
 # 9. Assign the student teacher
 python app.py add-assignment \

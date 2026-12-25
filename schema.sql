@@ -98,14 +98,13 @@ CREATE TABLE IF NOT EXISTS school_requisitions (
     subject_id INT UNSIGNED NOT NULL,
     required_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     academic_year VARCHAR(9) NOT NULL,
+    block ENUM('first', 'second') NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (requisition_code),
-    UNIQUE KEY uq_requisition (school_id, subject_id, academic_year),
-    CONSTRAINT fk_req_school FOREIGN KEY (school_id)
-        REFERENCES schools (school_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_req_subject FOREIGN KEY (subject_id)
-        REFERENCES subjects (subject_id) ON DELETE RESTRICT
+    UNIQUE KEY uq_requisition (school_id, subject_id, academic_year, block),
+    CONSTRAINT fk_req_school FOREIGN KEY (school_id) REFERENCES schools (school_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_req_subject FOREIGN KEY (subject_id) REFERENCES subjects (subject_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS observations (
@@ -119,9 +118,3 @@ CREATE TABLE IF NOT EXISTS observations (
     CONSTRAINT fk_observation_assignment FOREIGN KEY (assignment_id)
         REFERENCES student_teacher_assignments (assignment_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-INSERT IGNORE INTO blocks (name, sequence_no, duration_days) VALUES
-    ('B1', 1, 10),
-    ('B2', 2, 10),
-    ('B3', 3, 10),
-    ('B4', 4, 10);

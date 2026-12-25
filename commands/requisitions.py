@@ -4,7 +4,7 @@ from .common import CommandError, ensure_exists, format_rows
 
 def list_requisitions(args):
     sql = (
-        "SELECT r.requisition_code, sc.name AS school, ss.name AS subject, r.required_count, r.academic_year "
+        "SELECT r.requisition_code, sc.name AS school, ss.name AS subject, r.required_count, r.academic_year, r.block "
         "FROM school_requisitions r "
         "JOIN schools sc ON sc.school_id = r.school_id "
         "JOIN subjects ss ON ss.subject_id = r.subject_id WHERE 1 = 1"
@@ -19,9 +19,12 @@ def list_requisitions(args):
     if args.subject is not None:
         sql += " AND ss.name LIKE %s"
         params.append("%" + args.subject.strip() + "%")
-    if args.academic_year:
+    if args.academic_year is not None:
         sql += " AND r.academic_year = %s"
-        params.append(args.academic_year)
+        params.append(args.academic_year.strip())
+    if args.block is not None:
+        sql += " AND r.block = %s"
+        params.append(args.block.strip())
     sql += " ORDER BY r.requisition_code"
 
     with connection() as conn:
@@ -44,13 +47,13 @@ def _check_references(cur, school_id, subject_id):
             raise CommandError("{} with id {} was not found.".format(label, value))
 
 
-def _check_duplicate(cur, school_id, subject_id, academic_year, exclude_code=None):
+def _check_duplicate(cur, school_id, subject_id, academic_year, block, exclude_code=None):
     sql = (
         "SELECT requisition_code "
         "FROM school_requisitions "
-        "WHERE school_id = %s AND subject_id = %s AND academic_year = %s"
+        "WHERE school_id = %s AND subject_id = %s AND academic_year = %s AND block = %s"
     )
-    params = [school_id, subject_id, academic_year]
+    params = [school_id, subject_id, academic_year, block]
     if exclude_code is not None:
         sql += " AND requisition_code <> %s"
         params.append(exclude_code)
@@ -65,24 +68,32 @@ def add_requisition(args):
         raise CommandError("required count cannot be negative.")
     with connection() as conn:
         with conn.cursor() as cur:
+            academic_year = args.academic_year.strip()
+            block = args.block.strip()
+
+            if block != 'first' and block != 'second':
+                raise CommandError("Block should either be 'first' or 'second'")
+
             _check_references(cur, args.school_id, args.subject_id)
             _check_duplicate(
                 cur,
                 args.school_id,
                 args.subject_id,
-                args.academic_year,
+                academic_year,
+                block
             )
 
-            requisition_code = args.requisition_code.strip()
+            requisition_code = args.code.strip()
             cur.execute(
-                "INSERT INTO school_requisitions (requisition_code, school_id, subject_id, required_count, academic_year) "
-                "VALUES (%s, %s, %s, %s, %s)",
+                "INSERT INTO school_requisitions (requisition_code, school_id, subject_id, required_count, academic_year, block) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
                 (
                     requisition_code,
                     args.school_id,
                     args.subject_id,
                     args.required_count,
-                    args.academic_year,
+                    academic_year,
+                    block
                 ),
             )
 

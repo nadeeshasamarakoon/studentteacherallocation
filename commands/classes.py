@@ -16,9 +16,9 @@ def list_classes(args):
         term = "%" + args.search + "%"
         params.extend([term, term, term])
     sql += " ORDER BY c.class_code"
+
     with connection() as conn:
         with conn.cursor() as cur:
-            print(sql)
             cur.execute(sql, params)
             rows = cur.fetchall()
     print(format_rows(rows))
