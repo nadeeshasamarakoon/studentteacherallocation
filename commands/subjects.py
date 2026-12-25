@@ -9,10 +9,11 @@ def list_subjects(args):
     )
     params = []
     if args.search:
-        sql += " AND (s.name LIKE %s)"
+        sql += " AND (s.name LIKE %s OR s.level LIKE %s)"
         term = "%" + args.search + "%"
-        params.extend([term])
+        params.extend([term, term])
     sql += " ORDER BY s.subject_id"
+
     with connection() as conn:
         with conn.cursor() as cur:
             print(sql)
