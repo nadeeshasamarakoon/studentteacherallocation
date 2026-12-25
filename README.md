@@ -40,7 +40,7 @@ as simple SQL constraints):
 - Deletes are hard deletes with foreign-key guards; a record that is still
   referenced is refused with a clear error.
 - A school requisition is unique per
-  `(school, block, level, subject, academic year)`.
+  `(school, subject, academic year)`.
 
 ---
 
@@ -228,7 +228,7 @@ Notes:
 | `schools` | Partnership schools | `status` enum |
 | `student_teachers` | Intern student teachers | unique `registration_no`, unique `nic` |
 | `student_teacher_assignments` | Student teacher placed with a lecturer at a school for a block | unique `(student_teacher_id, block_id, academic_year)` |
-| `school_requisitions` | School vacancies by level/subject/block | unique `(school_id, block_id, level, subject_id, academic_year)` |
+| `school_requisitions` | School vacancies by level/subject/block | unique `(school_id, subject_id, academic_year)` |
 | `observations` | Lesson-observation marks (reserved for a future phase) | cascades on assignment delete |
 
 Seeded reference data:
@@ -616,47 +616,42 @@ block, and academic year.
 
 ```bash
 python app.py list-requisitions
-python app.py list-requisitions --school-id 1 --block-id 1
-python app.py list-requisitions --level secondary --subject-id 1
-python app.py list-requisitions --academic-year 2026 --status open
+python app.py list-requisitions --school-id 1
+python app.py list-requisitions --subject-id 1
+python app.py list-requisitions --academic-year 2026
+python app.py list-requisitions --school-id 1 --subject-id 1 --academic-year 2026
 ```
 
-Flags: `--school-id`, `--block-id`, `--level {primary,secondary}`,
-`--subject-id`, `--academic-year`, `--status {open,filled,closed}`.
+Flags: `--school-id`, `--subject-id`, `--academic-year`.
 
 #### `add-requisition`
 
 ```bash
 python app.py add-requisition \
+  --requisition-code REQ001 \
   --school-id 1 \
-  --block-id 1 \
-  --level secondary \
   --subject-id 1 \
   --required-count 5 \
   --academic-year 2026
 ```
 
-Flags: `--school-id`, `--block-id`, `--level`, `--subject-id`,
-`--required-count`, `--academic-year` are all required.
+Flags: `--requisition-code`, `--school-id`, `--subject-id`, `--required-count`, `--academic-year` are all required.
 
 #### `update-requisition`
 
 ```bash
-python app.py update-requisition --id 1 --required-count 8
-python app.py update-requisition --id 1 --status filled
+python app.py update-requisition --code REQ001 --required-count 8
 ```
 
-Flags: `--id` (required), `--level {primary,secondary}`,
-`--subject-id`, `--required-count`,
-`--status {open,filled,closed}`.
+Flags: `--code` (required), `--required-count`.
 
 #### `delete-requisition`
 
 ```bash
-python app.py delete-requisition --id 1
+python app.py delete-requisition --code REQ001
 ```
 
-Flags: `--id` (required).
+Flags: `--code` (required).
 
 ---
 
@@ -713,9 +708,8 @@ python app.py add-student-teacher \
 
 # 8. Record a school requisition
 python app.py add-requisition \
+  --requisition-code REQ001 \
   --school-id 1 \
-  --block-id 1 \
-  --level secondary \
   --subject-id 1 \
   --required-count 5 \
   --academic-year 2026

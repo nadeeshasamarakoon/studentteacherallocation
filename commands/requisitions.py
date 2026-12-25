@@ -4,33 +4,26 @@ from .common import CommandError, ensure_exists, format_rows
 
 def list_requisitions(args):
     sql = (
-        "SELECT r.requisition_id, r.school_id, sc.name AS school, r.block_id, b.name AS block, "
-        "r.level, r.subject_id, ss.name AS subject, r.required_count, r.academic_year, r.status "
+        "SELECT r.requisition_code, sc.name AS school, ss.name AS subject, r.required_count, r.academic_year "
         "FROM school_requisitions r "
         "JOIN schools sc ON sc.school_id = r.school_id "
-        "JOIN blocks b ON b.block_id = r.block_id "
         "JOIN subjects ss ON ss.subject_id = r.subject_id WHERE 1 = 1"
     )
     params = []
-    if args.school_id is not None:
-        sql += " AND r.school_id = %s"
-        params.append(args.school_id)
-    if args.block_id is not None:
-        sql += " AND r.block_id = %s"
-        params.append(args.block_id)
-    if args.level:
-        sql += " AND r.level = %s"
-        params.append(args.level)
-    if args.subject_id is not None:
-        sql += " AND r.subject_id = %s"
-        params.append(args.subject_id)
+    if args.code is not None:
+        sql += " AND r.requisition_code = %s"
+        params.append(args.code.strip())
+    if args.school is not None:
+        sql += " AND sc.name LIKE %s"
+        params.append("%" + args.school.strip() + "%")
+    if args.subject is not None:
+        sql += " AND ss.name LIKE %s"
+        params.append("%" + args.subject.strip() + "%")
     if args.academic_year:
         sql += " AND r.academic_year = %s"
         params.append(args.academic_year)
-    if args.status:
-        sql += " AND r.status = %s"
-        params.append(args.status)
-    sql += " ORDER BY r.academic_year, b.sequence_no, sc.name"
+    sql += " ORDER BY r.requisition_code"
+
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute(sql, params)
@@ -38,10 +31,9 @@ def list_requisitions(args):
     print(format_rows(rows))
 
 
-def _check_references(cur, school_id, block_id, subject_id):
+def _check_references(cur, school_id, subject_id):
     checks = (
         ("schools", "school_id", school_id, "School"),
-        ("blocks", "block_id", block_id, "Block"),
         ("subjects", "subject_id", subject_id, "Subject"),
     )
     for table, column, value, label in checks:
@@ -52,15 +44,17 @@ def _check_references(cur, school_id, block_id, subject_id):
             raise CommandError("{} with id {} was not found.".format(label, value))
 
 
-def _check_duplicate(cur, school_id, block_id, level, subject_id, academic_year, exclude_id=None):
+def _check_duplicate(cur, school_id, subject_id, academic_year, exclude_code=None):
     sql = (
-        "SELECT requisition_id FROM school_requisitions WHERE school_id = %s AND block_id = %s "
-        "AND level = %s AND subject_id = %s AND academic_year = %s"
+        "SELECT requisition_code "
+        "FROM school_requisitions "
+        "WHERE school_id = %s AND subject_id = %s AND academic_year = %s"
     )
-    params = [school_id, block_id, level, subject_id, academic_year]
-    if exclude_id is not None:
-        sql += " AND requisition_id <> %s"
-        params.append(exclude_id)
+    params = [school_id, subject_id, academic_year]
+    if exclude_code is not None:
+        sql += " AND requisition_code <> %s"
+        params.append(exclude_code)
+
     cur.execute(sql, params)
     if cur.fetchone():
         raise CommandError("An identical requisition already exists.")
@@ -71,77 +65,62 @@ def add_requisition(args):
         raise CommandError("required count cannot be negative.")
     with connection() as conn:
         with conn.cursor() as cur:
-            _check_references(cur, args.school_id, args.block_id, args.subject_id)
+            _check_references(cur, args.school_id, args.subject_id)
             _check_duplicate(
                 cur,
                 args.school_id,
-                args.block_id,
-                args.level,
                 args.subject_id,
                 args.academic_year,
             )
+
+            requisition_code = args.requisition_code.strip()
             cur.execute(
-                "INSERT INTO school_requisitions (school_id, block_id, level, subject_id, "
-                "required_count, academic_year) VALUES (%s, %s, %s, %s, %s, %s)",
+                "INSERT INTO school_requisitions (requisition_code, school_id, subject_id, required_count, academic_year) "
+                "VALUES (%s, %s, %s, %s, %s)",
                 (
+                    requisition_code,
                     args.school_id,
-                    args.block_id,
-                    args.level,
                     args.subject_id,
                     args.required_count,
                     args.academic_year,
                 ),
             )
-            requisition_id = cur.lastrowid
-    print("Requisition added with id {}.".format(requisition_id))
+
+    print("Requisition added with code {}.".format(requisition_code))
 
 
 def update_requisition(args):
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT * FROM school_requisitions WHERE requisition_id = %s", (args.id,)
+                "SELECT * FROM school_requisitions WHERE requisition_code = %s", (args.code)
             )
-            row = ensure_exists(cur.fetchone(), "Requisition", "id", args.id)
-            level = args.level if args.level is not None else row["level"]
-            subject_id = (
-                args.subject_id
-                if args.subject_id is not None
-                else row["subject_id"]
-            )
+            row = ensure_exists(cur.fetchone(), "Requisition", "code", args.code)
+
             required_count = (
                 args.required_count
                 if args.required_count is not None
                 else row["required_count"]
             )
-            status = args.status if args.status is not None else row["status"]
             if required_count < 0:
                 raise CommandError("required count cannot be negative.")
-            _check_references(cur, row["school_id"], row["block_id"], subject_id)
-            _check_duplicate(
-                cur,
-                row["school_id"],
-                row["block_id"],
-                level,
-                subject_id,
-                row["academic_year"],
-                exclude_id=args.id,
-            )
+
             cur.execute(
-                "UPDATE school_requisitions SET level = %s, subject_id = %s, required_count = %s, "
-                "status = %s WHERE requisition_id = %s",
-                (level, subject_id, required_count, status, args.id),
+                "UPDATE school_requisitions SET required_count = %s "
+                "WHERE requisition_code = %s",
+                (required_count, args.code),
             )
-    print("Requisition {} updated.".format(args.id))
+    print("Requisition count of {} updated.".format(args.code))
 
 
 def delete_requisition(args):
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT requisition_id FROM school_requisitions WHERE requisition_id = %s",
-                (args.id,),
+                "SELECT requisition_code FROM school_requisitions WHERE requisition_code = %s",
+                (args.code),
             )
-            ensure_exists(cur.fetchone(), "Requisition", "id", args.id)
-            cur.execute("DELETE FROM school_requisitions WHERE requisition_id = %s", (args.id,))
-    print("Requisition {} deleted.".format(args.id))
+            ensure_exists(cur.fetchone(), "Requisition", "code", args.code)
+
+            cur.execute("DELETE FROM school_requisitions WHERE requisition_code = %s", (args.code))
+    print("Requisition {} deleted.".format(args.code))

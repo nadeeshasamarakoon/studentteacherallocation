@@ -93,24 +93,20 @@ CREATE TABLE IF NOT EXISTS student_teacher_assignments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS school_requisitions (
-    requisition_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    requisition_code CHAR(6) NOT NULL,
     school_id INT UNSIGNED NOT NULL,
-    block_id INT UNSIGNED NOT NULL,
-    level ENUM('primary', 'secondary') NOT NULL,
     subject_id INT UNSIGNED NOT NULL,
     required_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     academic_year VARCHAR(9) NOT NULL,
-    status ENUM('open', 'filled', 'closed') NOT NULL DEFAULT 'open',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_requisition (school_id, block_id, level, subject_id, academic_year),
+    PRIMARY KEY (requisition_code),
+    UNIQUE KEY uq_requisition (school_id, subject_id, academic_year),
     CONSTRAINT fk_req_school FOREIGN KEY (school_id)
         REFERENCES schools (school_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_req_block FOREIGN KEY (block_id)
-        REFERENCES blocks (block_id) ON DELETE RESTRICT,
     CONSTRAINT fk_req_subject FOREIGN KEY (subject_id)
         REFERENCES subjects (subject_id) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 CREATE TABLE IF NOT EXISTS observations (
     observation_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
