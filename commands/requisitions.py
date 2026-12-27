@@ -1,3 +1,4 @@
+from datetime import date
 from db import connection
 from .common import CommandError, ensure_exists, format_rows
 
@@ -64,16 +65,25 @@ def _check_duplicate(cur, school_id, subject_id, academic_year, block, exclude_c
 
 
 def add_requisition(args):
+    batch = args.batch.strip()
+    if batch != 'first' and batch != 'second':
+        raise CommandError(
+            "Batch should either be 'first' or 'second'"
+        )
+
+    block = args.block.strip()
+    if block != 'first' and block != 'second':
+        raise CommandError(
+            "Block should either be 'first' or 'second'"
+        )
+
+    academic_year = str(date.today().year - 1 if batch == "second" else date.today().year)
+
     if args.required_count < 0:
         raise CommandError("required count cannot be negative.")
+
     with connection() as conn:
         with conn.cursor() as cur:
-            academic_year = args.academic_year.strip()
-            block = args.block.strip()
-
-            if block != 'first' and block != 'second':
-                raise CommandError("Block should either be 'first' or 'second'")
-
             _check_references(cur, args.school_id, args.subject_id)
             _check_duplicate(
                 cur,

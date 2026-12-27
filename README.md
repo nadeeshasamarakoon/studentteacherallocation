@@ -71,9 +71,8 @@ studentteacherallocation/
     |-- lecturers.py
     |-- schools.py
     |-- student_teachers.py
-    |-- assignments.py
+    |-- allocations.py
     |-- requisitions.py
-    `-- lookups.py
 ```
 
 `db.py` loads configuration from a `.env` file **in the current working
@@ -221,13 +220,13 @@ Notes:
 | Table | Purpose | Key constraints |
 |-------|---------|-----------------|
 | `subjects` | Primary/secondary subjects | unique `name`, `level` enum |
-| `lecturers` | College lecturers | unique `employee_no`, unique `email` |
-| `lecturer_preferred_cities` | Up to 4 preferred cities/zones per lecturer | unique `(lecturer_id, city_or_zone)`, cascades on lecturer delete |
-| `schools` | Partnership schools | `status` enum |
-| `student_teachers` | Intern student teachers | unique `registration_no`, unique `nic` |
-| `student_teacher_assignments` | Student teacher placed with a lecturer at a school for a block | unique `(student_teacher_id, block_id, academic_year)` |
+| `classes` | Classes of student teachers | unique `primary_subject_id`, `secondary_subject_id` |
+| `lecturers` | College lecturers | unique `lecturer_code`, unique `email` |
+| `lecturer_preferred_cities` | Up to 4 preferred cities/zones per lecturer | unique `(lecturer_code, city)`, cascades on lecturer delete |
+| `student_teachers` | Intern student teachers | unique `teacher_registration_no`, unique `nic` |
 | `school_requisitions` | School vacancies by subject/academic year/block | unique `(school_id, subject_id, academic_year, block)` |
-| `observations` | Lesson-observation marks (reserved for a future phase) | cascades on assignment delete |
+| `block_allocations` | Student teacher placed with a lecturer at a school for a block | unique `(teacher_registration_no, school_id, academic_year, block)` |
+| `observations` | Lesson-observation marks (reserved for a future phase) | cascades on allocation delete |
 
 ---
 
@@ -239,7 +238,7 @@ Examples below use `python app.py` in Git Bash. On Windows you can also use
 Every subcommand supports `--help`, for example:
 
 ```bash
-python app.py add-assignment --help
+python app.py add-lecturer --help
 ```
 
 ### Reference and setup
@@ -263,12 +262,10 @@ Lists lecturers, including their preferred cities.
 
 ```bash
 python app.py list-lecturers
-python app.py list-lecturers --department Education
-python app.py list-lecturers --status active
 python app.py list-lecturers --search Silva
 ```
 
-Flags: `--department`, `--status {active,inactive}`, `--search`.
+Flags: `--status {active,inactive}`, `--search`.
 
 #### `add-lecturer`
 
@@ -276,12 +273,11 @@ Adds a lecturer and optionally up to four preferred cities.
 
 ```bash
 python app.py add-lecturer \
-  --employee-no E001 \
+  --lecturer-code LEC001 \
   --name "Dr. Alice Silva" \
   --email alice@wncoe.edu \
   --phone 0112345678 \
-  --department Education \
-  --specialization Mathematics \
+  --status active \
   --preferred-city Colombo \
   --preferred-city Gampaha
 ```
@@ -290,12 +286,11 @@ Flags:
 
 | Flag | Required | Notes |
 |------|----------|-------|
-| `--employee-no` | yes | unique |
+| `--lecturer-code` | yes | unique |
 | `--name` | yes | |
 | `--email` | no | unique if provided |
 | `--phone` | no | |
-| `--department` | no | |
-| `--specialization` | no | |
+| `--status` | yes | |
 | `--preferred-city` | no | repeatable, maximum 4 |
 
 #### `update-lecturer`
@@ -303,23 +298,21 @@ Flags:
 Updates provided fields. Supplying `--preferred-city` replaces the entire list.
 
 ```bash
-python app.py update-lecturer --id 1 --phone 0771234567 --status inactive
-python app.py update-lecturer --id 1 --preferred-city Colombo --preferred-city Negombo
+python app.py update-lecturer --lecturer-code LEC001 --phone 0771234567
+python app.py update-lecturer --lecturer-code LEC001 --preferred-city Colombo --preferred-city Negombo
 ```
 
-Flags: `--id` (required), `--employee-no`, `--name`, `--email`, `--phone`,
-`--department`, `--specialization`, `--status {active,inactive}`,
-`--preferred-city` (repeatable).
+Flags: `--lecturer-code` (required), `--name`, `--email`, `--phone`, `--preferred-city` (repeatable).
 
 #### `delete-lecturer`
 
-Deletes a lecturer. Refused if any assignment still references the lecturer.
+Deletes a lecturer. Refused if any allocations still references the lecturer.
 
 ```bash
-python app.py delete-lecturer --id 1
+python app.py delete-lecturer --lecturer-code 1
 ```
 
-Flags: `--id` (required).
+Flags: `--lecturer-code` (required).
 
 ---
 
@@ -420,7 +413,7 @@ python app.py list-schools --zone Western --status active
 python app.py list-schools --search Ananda
 ```
 
-Flags: `--city`, `--zone`, `--status {active,inactive}`, `--search`.
+Flags: `--city`, `--zone`, `--search`.
 
 #### `add-school`
 
@@ -446,11 +439,10 @@ python app.py update-school --id 1 --city "Colombo 10" --status inactive
 
 Flags: `--id` (required), `--name`, `--address`, `--city`, `--zone`,
 `--contact-person`, `--contact-phone`, `--contact-email`,
-`--status {active,inactive}`.
 
 #### `delete-school`
 
-Deletes a school. Refused if any assignment or requisition references it.
+Deletes a school. Refused if any allocations or requisition references it.
 
 ```bash
 python app.py delete-school --id 1
@@ -484,7 +476,6 @@ python app.py add-student-teacher \
   --phone 0771234567 \
   --cohort 2026 \
   --subject-id 1 \
-  --secondary-specialization "Web Development"
 ```
 
 Flags:
@@ -498,7 +489,6 @@ Flags:
 | `--phone` | no | |
 | `--cohort` | no | |
 | `--subject-id` | no | must exist in `subjects` |
-| `--secondary-specialization` | no | |
 
 #### `update-student-teacher`
 
@@ -508,79 +498,14 @@ python app.py update-student-teacher --id 1 --subject-id 2 --status inactive
 ```
 
 Flags: `--id` (required), `--registration-no`, `--name`, `--nic`, `--email`,
-`--phone`, `--cohort`, `--subject-id`, `--secondary-specialization`,
-`--status {active,inactive}`.
+`--phone`, `--cohort`, `--subject-id`.
 
 #### `delete-student-teacher`
 
-Deletes a student teacher. Refused if any assignment references them.
+Deletes a student teacher. Refused if any allocations references them.
 
 ```bash
 python app.py delete-student-teacher --id 1
-```
-
-Flags: `--id` (required).
-
----
-
-### Assignments
-
-An assignment places one student teacher with one lecturer at one school for one
-block in an academic year.
-
-#### `list-assignments`
-
-```bash
-python app.py list-assignments
-python app.py list-assignments --lecturer-id 1
-python app.py list-assignments --school-id 1 --block-id 1
-python app.py list-assignments --academic-year 2026
-```
-
-Flags: `--lecturer-id`, `--student-teacher-id`, `--school-id`, `--block-id`,
-`--academic-year`.
-
-#### `add-assignment`
-
-```bash
-python app.py add-assignment \
-  --student-teacher-id 1 \
-  --lecturer-id 1 \
-  --school-id 1 \
-  --block-id 1 \
-  --academic-year 2026
-```
-
-Flags: all of `--student-teacher-id`, `--lecturer-id`, `--school-id`,
-`--block-id`, `--academic-year` are required.
-
-On insert the program validates:
-
-1. The student teacher, lecturer, school, and block exist.
-2. The student teacher is not already assigned in that block/year.
-3. The student teacher has not been supervised by the same lecturer in another
-   block.
-4. The `(school, block, lecturer, year)` group has fewer than 10 members.
-
-#### `update-assignment`
-
-Updates the lecturer, school, block. Rules are re-validated when the
-lecturer, school, or block changes.
-
-```bash
-python app.py update-assignment --id 1 --status completed
-python app.py update-assignment --id 1 --lecturer-id 2 --school-id 1
-```
-
-Flags: `--id` (required), `--lecturer-id`, `--school-id`, `--block-id`,
-`--status {assigned,completed,cancelled}`.
-
-#### `delete-assignment`
-
-Deletes an assignment. Refused if observations reference it.
-
-```bash
-python app.py delete-assignment --id 1
 ```
 
 Flags: `--id` (required).
@@ -638,6 +563,45 @@ Flags: `--code` (required).
 
 ---
 
+### Block Allocations
+
+A block allocation places one student teacher with one lecturer at one school for one
+block in an academic year.
+
+#### `list-block-allocations`
+
+```bash
+python app.py list-block-allocations
+python app.py list-block-allocations --lecturer-code 1
+python app.py list-block-allocations --teacher-registration-no 2026/WAYA/D/S/S/S/F/0001
+python app.py list-block-allocations --school-id 1
+python app.py list-block-allocations --academic-year 2026
+python app.py list-block-allocations --academic-year 2026 --block first
+python app.py list-block-allocations --school-id 1 --academic-year 2026 --blobk first
+```
+
+Flags: `--lecturer-code`, `--teacher-registration-no`, `--school-id`, `--block`, `--academic-year`.
+
+#### `create-block-allocations`
+
+```bash
+python app.py create-block-allocations --block first
+```
+
+Flags: `--block` (required).
+
+#### `delete-block-allocations`
+
+Deletes all student teachers allocated to a particular block for the current academic year. Refused if observations reference it.
+
+```bash
+python app.py delete-block-allocations --block first
+```
+
+Flags: `--block` (required).
+
+---
+
 ## End-to-end walkthrough
 
 Run these from the repository root after completing setup. They demonstrate every
@@ -663,11 +627,10 @@ python app.py add-class \
 
 # 5. Create a lecturer
 python app.py add-lecturer \
-  --employee-no E100 \
+  --lecturer-code LEC001 \
   --name "Dr. Alice Silva" \
   --email alice@wncoe.edu \
-  --department Education \
-  --specialization Mathematics \
+  --status active \
   --preferred-city Colombo \
   --preferred-city Gampaha
 
@@ -698,13 +661,8 @@ python app.py add-requisition \
   --academic-year 2026 \
   --block first
 
-# 9. Assign the student teacher
-python app.py add-assignment \
-  --student-teacher-id 1 \
-  --lecturer-id 1 \
-  --school-id 1 \
-  --block-id 1 \
-  --academic-year 2026
+# 9. Create block allocations for the student teachers
+python app.py create-block-allocations --block first
 
 # 10. Read everything back
 python app.py list-subjects
@@ -713,14 +671,13 @@ python app.py list-lecturers
 python app.py list-schools
 python app.py list-student-teachers
 python app.py list-requisitions
-python app.py list-assignments
+python app.py list-block-allocations
 
 # 9. Update records
 python app.py update-lecturer --id 1 --phone 0771234567
 python app.py update-school --id 1 --contact-person "Mrs. Principal"
 python app.py update-student-teacher --id 1 --email student@example.com
 python app.py update-requisition --id 1 --required-count 6
-python app.py update-assignment --id 1 --status completed
 
 # 10. Delete in dependency order
 python app.py delete-subject --id 1
@@ -728,8 +685,8 @@ python app.py delete-class --code CLS001
 python app.py delete-lecturer --id 1
 python app.py delete-student-teacher --id 1
 python app.py delete-school --id 1
-python app.py delete-assignment --id 1
 python app.py delete-requisition --id 1
+python app.py delete-block-allocations --block first
 ```
 
 If you only want to reset everything, drop the database and re-run `init-db`:
@@ -768,10 +725,10 @@ and year is rejected:
 Error: Student teacher 1 is already assigned in this block and academic year.
 ```
 
-**Delete guard:** deleting a lecturer with assignments is refused:
+**Delete guard:** deleting a lecturer with allocations is refused:
 
 ```text
-Error: Cannot delete lecturer 1: 10 assignment(s) reference it.
+Error: Cannot delete lecturer 1: 10 allocation(s) reference it.
 ```
 
 **Preferred-city limit:** adding more than four preferred cities is refused:
@@ -823,7 +780,7 @@ Error: A lecturer may have at most 4 preferred cities or zones.
 - The setup examples use the `root` account for simplicity. Use a dedicated
   least-privilege database user for shared or production deployments.
 - Deletes are hard deletes. Referenced records must be removed in dependency
-  order (assignments before student teachers, schools, or lecturers).
+  order (allocations before student teachers, schools, or lecturers).
 - The `observations` table is created for a future evaluation phase but has no
   CLI commands yet; best-four mark averaging is not implemented.
 - Authentication and role-based access (admin/lecturer/school) from the project

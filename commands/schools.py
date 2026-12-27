@@ -5,7 +5,7 @@ from .common import CommandError, ensure_exists, format_rows, require
 def list_schools(args):
     sql = (
         "SELECT school_id, name, address, city, zone, contact_person, contact_phone, "
-        "contact_email, status FROM schools WHERE 1 = 1"
+        "contact_email FROM schools WHERE 1 = 1"
     )
     params = []
     if args.city:
@@ -14,14 +14,12 @@ def list_schools(args):
     if args.zone:
         sql += " AND zone LIKE %s"
         params.append("%" + args.zone + "%")
-    if args.status:
-        sql += " AND status = %s"
         params.append(args.status)
     if args.search:
         sql += " AND (name LIKE %s OR contact_person LIKE %s)"
         term = "%" + args.search + "%"
         params.extend([term, term])
-    sql += " ORDER BY name"
+    sql += " ORDER BY school_id"
     with connection() as conn:
         with conn.cursor() as cur:
             cur.execute(sql, params)
@@ -65,7 +63,6 @@ def update_school(args):
                 ("contact_person", "contact_person"),
                 ("contact_phone", "contact_phone"),
                 ("contact_email", "contact_email"),
-                ("status", "status"),
             ):
                 value = getattr(args, attribute)
                 if value is not None:
@@ -86,8 +83,8 @@ def delete_school(args):
             cur.execute("SELECT school_id FROM schools WHERE school_id = %s", (args.id,))
             ensure_exists(cur.fetchone(), "School", "id", args.id)
             checks = (
-                ("student_teacher_assignments", "assignment(s)"),
                 ("school_requisitions", "requisition(s)"),
+                ("block_allocations", "allocation(s)"),
             )
             for table, label in checks:
                 cur.execute(

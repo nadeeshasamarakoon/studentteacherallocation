@@ -1,10 +1,3 @@
-CREATE TABLE IF NOT EXISTS blocks (
-    block_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(10) NOT NULL UNIQUE,
-    sequence_no TINYINT UNSIGNED NOT NULL UNIQUE,
-    duration_days SMALLINT UNSIGNED NOT NULL DEFAULT 10
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS subjects (
     subject_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(80) NOT NULL UNIQUE,
@@ -19,27 +12,23 @@ CREATE TABLE IF NOT EXISTS classes (
 );
 
 CREATE TABLE IF NOT EXISTS lecturers (
-    lecturer_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    employee_no VARCHAR(30) NOT NULL UNIQUE,
+    lecturer_code VARCHAR(6) NOT NULL,
     full_name VARCHAR(150) NOT NULL,
     email VARCHAR(150) NULL UNIQUE,
     phone VARCHAR(30) NULL,
-    department VARCHAR(100) NULL,
-    specialization VARCHAR(100) NULL,
-    status ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    status ENUM('active', 'deleted') NOT NULL,
+    PRIMARY KEY (lecturer_code)
+);
 
 CREATE TABLE IF NOT EXISTS lecturer_preferred_cities (
-    preference_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    lecturer_id INT UNSIGNED NOT NULL,
-    city_or_zone VARCHAR(100) NOT NULL,
+    lecturer_code VARCHAR(6) NOT NULL,
+    city VARCHAR(100) NOT NULL,
     priority TINYINT UNSIGNED NOT NULL DEFAULT 1,
-    UNIQUE KEY uq_lecturer_city (lecturer_id, city_or_zone),
-    CONSTRAINT fk_pref_lecturer FOREIGN KEY (lecturer_id)
-        REFERENCES lecturers (lecturer_id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    PRIMARY KEY (lecturer_code, city),
+    CONSTRAINT fk_pref_lecturer FOREIGN KEY (lecturer_code) REFERENCES lecturers (lecturer_code) ON DELETE CASCADE
+);
 
 CREATE TABLE IF NOT EXISTS schools (
     school_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -50,14 +39,12 @@ CREATE TABLE IF NOT EXISTS schools (
     contact_person VARCHAR(150) NULL,
     contact_phone VARCHAR(30) NULL,
     contact_email VARCHAR(150) NULL,
-    status ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS student_teachers (
-    student_teacher_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    registration_no VARCHAR(40) NOT NULL UNIQUE,
+    teacher_registration_no CHAR(30) NOT NULL,
     full_name VARCHAR(150) NOT NULL,
     nic VARCHAR(20) NULL UNIQUE,
     email VARCHAR(150) NULL,
@@ -66,31 +53,9 @@ CREATE TABLE IF NOT EXISTS student_teachers (
     class_code CHAR(6) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_student_class FOREIGN KEY (class_code)
-        REFERENCES classes (class_code) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS student_teacher_assignments (
-    assignment_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    student_teacher_id INT UNSIGNED NOT NULL,
-    lecturer_id INT UNSIGNED NOT NULL,
-    school_id INT UNSIGNED NOT NULL,
-    block_id INT UNSIGNED NOT NULL,
-    academic_year VARCHAR(9) NOT NULL,
-    assigned_date DATE NOT NULL,
-    status ENUM('assigned', 'completed', 'cancelled') NOT NULL DEFAULT 'assigned',
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_student_block_year (student_teacher_id, block_id, academic_year),
-    CONSTRAINT fk_assign_student FOREIGN KEY (student_teacher_id)
-        REFERENCES student_teachers (student_teacher_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_assign_lecturer FOREIGN KEY (lecturer_id)
-        REFERENCES lecturers (lecturer_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_assign_school FOREIGN KEY (school_id)
-        REFERENCES schools (school_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_assign_block FOREIGN KEY (block_id)
-        REFERENCES blocks (block_id) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    PRIMARY KEY (teacher_registration_no),
+    CONSTRAINT fk_student_class FOREIGN KEY (class_code) REFERENCES classes (class_code) ON DELETE RESTRICT
+);
 
 CREATE TABLE IF NOT EXISTS school_requisitions (
     requisition_code CHAR(6) NOT NULL,
@@ -107,14 +72,29 @@ CREATE TABLE IF NOT EXISTS school_requisitions (
     CONSTRAINT fk_req_subject FOREIGN KEY (subject_id) REFERENCES subjects (subject_id) ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS block_allocations (
+    block_allocation_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    teacher_registration_no CHAR(30) NOT NULL,
+    lecturer_code VARCHAR(6) NOT NULL,
+    school_id INT UNSIGNED NOT NULL,
+    subject_id INT UNSIGNED NOT NULL,
+    academic_year VARCHAR(9) NOT NULL,
+    block ENUM('first', 'second') NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_student_block_year (teacher_registration_no, block, academic_year),
+    CONSTRAINT fk_assign_student FOREIGN KEY (teacher_registration_no) REFERENCES student_teachers (teacher_registration_no) ON DELETE RESTRICT,
+    CONSTRAINT fk_assign_lecturer FOREIGN KEY (lecturer_code) REFERENCES lecturers (lecturer_code) ON DELETE RESTRICT,
+    CONSTRAINT fk_assign_school FOREIGN KEY (school_id) REFERENCES schools (school_id) ON DELETE RESTRICT
+);
+
 CREATE TABLE IF NOT EXISTS observations (
     observation_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    assignment_id INT UNSIGNED NOT NULL,
+    block_allocation_id INT UNSIGNED NOT NULL,
     observed_date DATE NULL,
     mark DECIMAL(5, 2) NULL,
     feedback TEXT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_observation_assignment FOREIGN KEY (assignment_id)
-        REFERENCES student_teacher_assignments (assignment_id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    CONSTRAINT fk_observation_allocations FOREIGN KEY (block_allocation_id) REFERENCES block_allocations (block_allocation_id) ON DELETE CASCADE
+);
