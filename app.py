@@ -4,7 +4,7 @@ import sys
 import pymysql
 
 from db import init_db
-from commands import allocations, lecturers, subjects, classes, requisitions, schools, student_teachers
+from commands import allocations, lecturers, observations, subjects, classes, requisitions, schools, student_teachers
 from commands.common import CommandError
 
 def build_parser():
@@ -25,6 +25,7 @@ def build_parser():
     _student_teacher_commands(sub)
     _requisition_commands(sub)
     _block_allocation_commands(sub)
+    _observation_commands(sub)
 
     return parser
 
@@ -156,6 +157,7 @@ def _requisition_commands(sub):
     p.add_argument("--school")
     p.add_argument("--subject")
     p.add_argument("--batch")
+    p.add_argument("--academic-year")
     p.add_argument("--block")
     p.set_defaults(func=requisitions.list_requisitions)
 
@@ -195,6 +197,40 @@ def _block_allocation_commands(sub):
     p.add_argument("--batch", required=True)
     p.add_argument("--block", required=True)
     p.set_defaults(func=allocations.delete_block_allocations)
+
+
+def _observation_commands(sub):
+    p = sub.add_parser("list-observations", help="List student teacher observations")
+    p.add_argument("--teacher-registration-no")
+    p.add_argument("--lecturer-code")
+    p.add_argument("--school-id")
+    p.add_argument("--subject-id")
+    p.add_argument("--academic-year")
+    p.add_argument("--block")
+    p.set_defaults(func=observations.list_observations)
+
+    p = sub.add_parser("enter-observation", help="Enter student teacher observations")
+    p.add_argument("--teacher-registration-no", required=True)
+    p.add_argument("--academic-year", required=True)
+    p.add_argument("--block", required=True)
+    p.add_argument("--lesson-no", required=True)
+    p.add_argument("--mark", required=True)
+    p.add_argument("--feedback", required=True)
+    p.set_defaults(func=observations.enter_observation)
+
+    p = sub.add_parser("update-observation", help="Update student teacher observations")
+    p.add_argument("--observation-id", required=True)
+    p.add_argument("--academic-year")
+    p.add_argument("--block")
+    p.add_argument("--lesson-no")
+    p.add_argument("--mark")
+    p.add_argument("--feedback")
+    p.set_defaults(func=observations.update_observation)
+
+    p = sub.add_parser("delete-observation", help="Delete student teacher observations")
+    p.add_argument("--observation-id", required=True)
+    p.set_defaults(func=observations.delete_observation)
+
 
 def main(argv=None):
     parser = build_parser()

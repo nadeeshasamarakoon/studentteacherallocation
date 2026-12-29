@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS observations (
     observation_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     block_allocation_id INT UNSIGNED NOT NULL,
     observed_date DATE NULL,
+    lesson_no INT NOT NULL,
     mark DECIMAL(5, 2) NULL,
     feedback TEXT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

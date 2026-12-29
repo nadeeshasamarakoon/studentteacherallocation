@@ -16,7 +16,6 @@ def list_subjects(args):
 
     with connection() as conn:
         with conn.cursor() as cur:
-            print(sql)
             cur.execute(sql, params)
             rows = cur.fetchall()
     print(format_rows(rows))
@@ -42,14 +41,26 @@ def delete_subject(args):
         with conn.cursor() as cur:
             cur.execute("SELECT subject_id FROM subjects WHERE subject_id = %s", (args.id))
             ensure_exists(cur.fetchone(), "Subject", "id", args.id)
+
             cur.execute(
-                "SELECT COUNT(*) AS total FROM student_teachers WHERE subject_id = %s",
+                "SELECT COUNT(*) AS total FROM classes WHERE primary_subject_id = %s OR secondary_subject_id = %s",
+                (args.id, args.id),
+            )
+            total_classes = cur.fetchone()["total"]
+            if total_classes:
+                raise CommandError(
+                    "Cannot delete subject {}: {} class(es) reference it.".format(args.id, total_classes)
+                )
+
+            cur.execute(
+                "SELECT COUNT(*) AS total FROM school_requisitions WHERE subject_id = %s",
                 (args.id),
             )
-            total = cur.fetchone()["total"]
-            if total:
+            total_requisitions = cur.fetchone()["total"]
+            if total_requisitions:
                 raise CommandError(
-                    "Cannot delete subject {}: {} student_teacher(s) reference it.".format(args.id, total)
+                    "Cannot delete subject {}: {} requisitions(es) reference it.".format(args.id, total_requisitions)
                 )
-            cur.execute("DELETE FROM subjects WHERE subject_id = %s", (args.id,))
+
+            cur.execute("DELETE FROM subjects WHERE subject_id = %s", (args.id))
     print("Subject {} deleted.".format(args.id))
