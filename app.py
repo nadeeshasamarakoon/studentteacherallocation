@@ -7,6 +7,8 @@ from db import init_db
 from commands import allocations, lecturers, observations, subjects, classes, requisitions, schools, student_teachers
 from commands.common import CommandError
 
+# sample comment
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="app.py",
