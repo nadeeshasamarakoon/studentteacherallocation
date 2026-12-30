@@ -209,6 +209,11 @@ def _observation_commands(sub):
     p.add_argument("--block")
     p.set_defaults(func=observations.list_observations)
 
+    p = sub.add_parser("list-highest-marks", help="List student teacher observations")
+    p.add_argument("--academic-year")
+    p.add_argument("--block")
+    p.set_defaults(func=observations.list_observations)
+
     p = sub.add_parser("enter-observation", help="Enter student teacher observations")
     p.add_argument("--teacher-registration-no", required=True)
     p.add_argument("--academic-year", required=True)
