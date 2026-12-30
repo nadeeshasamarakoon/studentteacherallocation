@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS lecturers (
     status ENUM('active', 'deleted') NOT NULL,
     PRIMARY KEY (lecturer_code)
 );
-
+-- This is a comment
 CREATE TABLE IF NOT EXISTS lecturer_preferred_cities (
     lecturer_code VARCHAR(6) NOT NULL,
     city VARCHAR(100) NOT NULL,
