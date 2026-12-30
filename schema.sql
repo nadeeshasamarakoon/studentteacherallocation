@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS schools (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
+-- this is comment 2
 CREATE TABLE IF NOT EXISTS student_teachers (
     teacher_registration_no CHAR(30) NOT NULL,
     full_name VARCHAR(150) NOT NULL,
