@@ -1,7 +1,7 @@
 # Student Teacher Allocation & Evaluation System - CLI
 
 A Python command-line tool that performs CRUD (Create, Read, Update, Delete)
-operations against a MariaDB/MySQL database for a teacher college that allocates
+operations against a MySQL database for a teacher college that allocates
 lecturers to partnership schools, manages student-teacher placements, and records
 school requisitions.
 
@@ -47,7 +47,7 @@ as simple SQL constraints):
 ## Requirements
 
 - Python 3.8 or newer
-- MariaDB or MySQL server (tested with MariaDB 11.x and MySQL 8.x)
+- MySQL server (tested with MySQL 8.x)
 - `PyMySQL` Python package
 - Git
 
@@ -88,7 +88,7 @@ directory**. Always run commands from the repository root.
 - **Python 3.8+** from <https://www.python.org/downloads/windows/>. During
   installation, enable **"Add python.exe to PATH"**. Avoid the Microsoft Store
   build, which can break virtual environments.
-- **MySQL Community Server** or **MariaDB** from the official installer. Note the
+- **MySQL Community Server** from the official installer. Note the
   root password and the Windows service name.
 
 Verify:
@@ -104,8 +104,6 @@ Run Git Bash **as Administrator**, or start the service from `services.msc`:
 
 ```bash
 net start MySQL80       # MySQL 8 default service name
-# or
-net start MariaDB
 ```
 
 Find the service name if unsure:
@@ -147,8 +145,6 @@ Open the database client. If `mysql` is not on `PATH`, use the full path:
 mysql -u root -p
 # or, MySQL 8:
 "/c/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root -p
-# or, MariaDB (version may differ):
-"/c/Program Files/MariaDB 11.4/bin/mariadb.exe" -u root -p
 ```
 
 Create the database (the app also creates it, but doing it here is harmless):

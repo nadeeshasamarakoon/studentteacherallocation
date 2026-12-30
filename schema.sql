@@ -11,6 +11,20 @@ CREATE TABLE IF NOT EXISTS classes (
     PRIMARY KEY (class_code)
 );
 
+CREATE TABLE IF NOT EXISTS abc (
+    class_code CHAR(6) NOT NULL,
+    primary_subject_id INT NOT NULL,
+    secondary_subject_id INT NULL,
+    PRIMARY KEY (class_code)
+);
+
+CREATE TABLE IF NOT EXISTS classes (
+    class_code CHAR(6) NOT NULL,
+    primary_subject_id INT NOT NULL,
+    secondary_subject_id INT NULL,
+    PRIMARY KEY (class_code)
+);
+
 CREATE TABLE IF NOT EXISTS lecturers (
     lecturer_code VARCHAR(6) NOT NULL,
     full_name VARCHAR(150) NOT NULL,
